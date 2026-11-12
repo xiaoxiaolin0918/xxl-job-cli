@@ -1,0 +1,25 @@
+.env
+*.exe
+/xxljob
+/xxljob.exe
+/bin/
+/dist/
+.idea/
+.vscode/
+*.test
+coverage.out
+credentials.json
+session.json
+cookies.txt
+.xxljob/
+
+.tmp-home/
+_refsnap/
+login.cred
+login.key
+*.cred
+xxljob.exe.bak
+
+# never commit local OS config/session/cred dumps
+config.json
+profiles/

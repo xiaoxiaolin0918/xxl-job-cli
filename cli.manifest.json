@@ -1,0 +1,15 @@
+{
+  "name": "xxljob",
+  "bin": "xxljob.exe",
+  "version": "0.3.3",
+  "envelope": "ok-json",
+  "status": "registered",
+  "skills": "skills",
+  "docs": "docs",
+  "ui": null,
+  "doctor": ["doctor"],
+  "update": ["update"],
+  "risk_default": "read",
+  "supports_dry_run": true,
+  "supports_yes": true
+}
