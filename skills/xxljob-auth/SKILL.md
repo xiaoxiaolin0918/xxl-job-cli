@@ -1,6 +1,6 @@
 ---
 name: xxljob-auth
-version: 0.3.3
+version: 0.3.4
 description: "xxljob auth: login (--web/--remember/--store-password), logout [--forget], status --probe, cookie session + DPAPI remembered password, --auto-login/--auto-renew. Risk: read (status) | write (login/logout)."
 metadata:
   requires:

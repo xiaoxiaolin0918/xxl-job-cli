@@ -1,4 +1,4 @@
-﻿package cmd
+package cmd
 
 import (
 	"bytes"
@@ -27,7 +27,7 @@ func TestVersionEnvelope(t *testing.T) {
 		t.Fatalf("ok: %v", env)
 	}
 	res := env["result"].(map[string]any)
-	if res["version"] != "0.3.3" || res["name"] != "xxljob" {
+	if res["version"] != "0.3.4" || res["name"] != "xxljob" {
 		t.Fatalf("result: %v", res)
 	}
 }
