@@ -107,18 +107,12 @@ func Save(path string, f File) error {
 }
 
 func writeJSONFile(path string, v any) error {
-	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
-		return err
-	}
 	b, err := json.MarshalIndent(v, "", "  ")
 	if err != nil {
 		return err
 	}
 	b = append(b, '\n')
-	if err := os.WriteFile(path, b, 0o600); err != nil {
-		return err
-	}
-	return os.Chmod(path, 0o600)
+	return writeFileAtomic(path, b, 0o600)
 }
 
 type Session struct {
@@ -148,18 +142,18 @@ func LoadSession(path string) (Session, bool, error) {
 }
 
 func SaveSession(path string, s Session) error {
-	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
-		return err
-	}
 	if s.CookieName == "" {
 		s.CookieName = "XXL_JOB_LOGIN_IDENTITY"
 	}
 	b, err := json.MarshalIndent(s, "", "  ")
 	if err != nil {
-		return err
+		return &PersistError{Path: path, Err: err}
 	}
 	b = append(b, '\n')
-	return os.WriteFile(path, b, 0o600)
+	if err := writeFileAtomic(path, b, 0o600); err != nil {
+		return &PersistError{Path: path, Err: err}
+	}
+	return nil
 }
 
 func ClearSession(path string) error {

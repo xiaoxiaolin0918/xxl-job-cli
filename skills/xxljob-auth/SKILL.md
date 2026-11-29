@@ -28,7 +28,7 @@ metadata:
 | Command | Risk | Notes |
 |---------|------|-------|
 | `auth login` | write | `--username`/`--password` 或 env；或 `--web` |
-| `auth login --web` | write | 仅本机 `127.0.0.1` 表单；可 `--remember` |
+| `auth login --web` | write | 仅本机 `127.0.0.1` 表单；可 `--remember`；`--web-timeout` 默认 120s、最长 10m |
 | `auth login --remember` | write | 别名 `--store-password`；加密存 `login.cred`（opt-in） |
 | `auth logout` | write | **默认只清 session** |
 | `auth logout --forget` | write | 别名 `--clear-password`；双清 session + `login.cred` |
@@ -37,6 +37,8 @@ metadata:
 ```bash
 xxljob auth login --web
 xxljob auth login --web --remember
+xxljob auth login --web --web-timeout 10m
+xxljob --session-path "$HOME/xxljob-session/session.json" auth login --web
 xxljob auth login --username "$XXLJOB_USERNAME" --password "$XXLJOB_PASSWORD" --remember
 xxljob --auto-login job list
 xxljob auth status
@@ -51,6 +53,7 @@ xxljob auth logout --forget
 |------|--------|
 | base-url 未设 | `xxljob config set --base-url ...` |
 | 登录 4xx | 核对账号；勿盲重试 |
-| web 超时 / 浏览器拦 loopback | 重跑 `--web` 或改用 env 密码 |
+| web 超时 / 浏览器拦 loopback | 加大 `--web-timeout`（最长 10m）后重跑 `--web`，或改用 env 密码 |
+| Admin 已登录但 session 写入失败（Access is denied） | 不是账号错误；修 ACL，或改用 `--session-path` / `XXLJOB_SESSION_PATH` / 可写的 `--config` 目录 |
 | probe 失败 / 像登录页 | 重新 login；可开 `--auto-login` / `--auto-renew` / `XXLJOB_AUTO_LOGIN=1` 或已 `--remember` |
 | 要清掉记住的密码 | `xxljob auth logout --forget` |

@@ -26,7 +26,20 @@ import (
 	"github.com/xiaoxiaolin0918/xxl-job-cli/internal/risk"
 )
 
-const webLoginTimeout = 120 * time.Second
+const (
+	webLoginTimeout    = 120 * time.Second
+	webLoginTimeoutMax = 10 * time.Minute
+)
+
+func validateWebTimeout(d time.Duration) error {
+	if d <= 0 {
+		return errors.New("--web-timeout must be greater than 0")
+	}
+	if d > webLoginTimeoutMax {
+		return fmt.Errorf("--web-timeout must be at most %s", webLoginTimeoutMax)
+	}
+	return nil
+}
 
 type webLoginDeps struct {
 	Timeout     time.Duration
@@ -38,22 +51,22 @@ func (a *App) runWebLogin(cmd *cobra.Command, deps webLoginDeps) error {
 	if err := a.requireBase(cmd); err != nil {
 		return err
 	}
+	timeout := deps.Timeout
+	if timeout <= 0 {
+		timeout = webLoginTimeout
+	}
 	if a.dryRun {
 		return a.write(cmd, output.Envelope{
 			OK: true, DryRun: true, Risk: risk.Write,
 			Would: map[string]any{
-				"action":    "auth login --web",
-				"bind":      "127.0.0.1",
-				"timeout_s": int(webLoginTimeout.Seconds()),
-				"base_url":  a.settings.BaseURL,
-				"note":      "would open a local browser form; password never printed; optional remember checkbox",
+				"action":       "auth login --web",
+				"bind":         "127.0.0.1",
+				"timeout_s":    int(timeout.Seconds()),
+				"session_path": a.sessionPath,
+				"base_url":     a.settings.BaseURL,
+				"note":         "would open a local browser form; password never printed; optional remember checkbox",
 			},
 		})
-	}
-
-	timeout := deps.Timeout
-	if timeout <= 0 {
-		timeout = webLoginTimeout
 	}
 	open := deps.OpenBrowser
 	if open == nil {
@@ -115,7 +128,12 @@ func (a *App) runWebLogin(cmd *cobra.Command, deps webLoginDeps) error {
 			w.Header().Set("Cache-Control", "no-store")
 			loginErr := a.persistLoginFromWeb(cmd, user, pass)
 			if loginErr != nil {
-				_, _ = io.WriteString(w, webLoginFailHTML(loginErr, lang))
+				var pe *config.PersistError
+				if errors.As(loginErr, &pe) {
+					_, _ = io.WriteString(w, webSessionPersistFailHTML(loginErr, a.sessionPath, lang))
+				} else {
+					_, _ = io.WriteString(w, webLoginFailHTML(loginErr, lang))
+				}
 				finish(outcome{err: loginErr})
 				return
 			}
@@ -320,6 +338,40 @@ func webLoginOKHTML(baseURL, sessionPath, lang string, remembered bool, remember
 <p class="hint">` + html.EscapeString(sessL) + `: <code>` + html.EscapeString(sessionPath) + `</code></p>
 ` + extra + `
 <p class="hint">` + html.EscapeString(closeHint) + `</p>
+</div>
+</body></html>`
+}
+
+func webSessionPersistFailHTML(err error, sessionPath, lang string) string {
+	path := sessionPath
+	var pe *config.PersistError
+	if errors.As(err, &pe) && pe.Path != "" {
+		path = pe.Path
+	}
+	title, lead, sessL, hint := "Session not saved",
+		"Admin login succeeded, but the local session file could not be written.",
+		"Session path",
+		config.SessionPersistHint()
+	if lang == "zh" {
+		title, lead, sessL, hint = "会话未能保存",
+			"Admin 登录已成功，但本地会话文件写入失败。",
+			"会话路径",
+			"请修复目录 ACL，或使用 --session-path / XXLJOB_SESSION_PATH（或可写的 --config 目录）把会话写到别处。"
+	}
+	msg := "unknown error"
+	if err != nil {
+		msg = err.Error()
+	}
+	return `<!doctype html>
+<html lang="` + html.EscapeString(lang) + `"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>` + html.EscapeString(title) + `</title>
+<style>` + webLoginCSS + `</style></head><body>
+<div class="card">
+<h1>` + html.EscapeString(title) + `</h1>
+<p class="hint">` + html.EscapeString(lead) + `</p>
+<p class="hint">` + html.EscapeString(sessL) + `: <code>` + html.EscapeString(path) + `</code></p>
+<p class="err">` + html.EscapeString(msg) + `</p>
+<p class="hint">` + html.EscapeString(hint) + `</p>
 </div>
 </body></html>`
 }
