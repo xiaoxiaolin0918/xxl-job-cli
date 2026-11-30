@@ -4,6 +4,7 @@
 
 - Default profile: `%APPDATA%\xxljob\config.json` + `session.json` (v0.1 flat layout).
 - Named: `%APPDATA%\xxljob\profiles\<name>\config.json` + `session.json`.
+- Override session only: `--session-path` / `XXLJOB_SESSION_PATH` (does not move config or `login.cred`).
 - Pointer: `%APPDATA%\xxljob\profiles.json` → `{ "current": "lab" }`.
 - Select: `--profile` > `XXLJOB_PROFILE` > `profiles.json` current > `default`.
 

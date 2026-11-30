@@ -1,7 +1,7 @@
 {
   "name": "xxljob",
   "bin": "xxljob.exe",
-  "version": "0.3.3",
+  "version": "0.3.4",
   "envelope": "ok-json",
   "status": "registered",
   "skills": "skills",

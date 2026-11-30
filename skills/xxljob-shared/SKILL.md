@@ -1,6 +1,6 @@
 ---
 name: xxljob-shared
-version: 0.3.3
+version: 0.3.4
 description: "Use for xxljob CLI setup: config/profile, doctor, JSON ok/result envelope, --dry-run/--yes (exit 10), audit, skills install/update, XXLJOB_* env, no-secret rules. Read before any xxljob-* domain skill."
 metadata:
   requires:
@@ -49,6 +49,7 @@ Windows 配置根：`%APPDATA%\xxljob\`；共享 `audit.jsonl`。
 - `XXLJOB_USERNAME` / `XXLJOB_PASSWORD`
 - `XXLJOB_ACCESS_TOKEN`
 - `XXLJOB_PROFILE` / `XXLJOB_AUTO_LOGIN` / global `--auto-login`/`--auto-renew` (**默认关**) `--auto-login`（`login.cred.auto_login` 也会开启）
+- `XXLJOB_SESSION_PATH` / global `--session-path`（session 不必与 config 同目录）
 - `XXLJOB_CLI_GITHUB_REPO`（自更新源覆盖）
 
 ## doctor / 审计 / skills / 自更新

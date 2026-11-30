@@ -26,7 +26,7 @@ go build -o xxljob.exe .
 xxljob skills install --force
 ```
 
-Bin name: `xxljob` (see `cli.manifest.json`). Version **0.3.3**.
+Bin name: `xxljob` (see `cli.manifest.json`). Version **0.3.4**.
 
 ## Skills (agent companions)
 
@@ -64,10 +64,10 @@ Windows default root: `%APPDATA%\xxljob\`
 | `profiles/<name>/` | named profile config/session/cred |
 | `audit.jsonl` | local audit (secrets redacted) |
 
-## Commands (0.3.3)
+## Commands (0.3.4)
 
 - `doctor`
-- `auth login [--web] [--remember|--store-password]` / `logout` (session only; `--forget` also clears `login.cred`) / `status [--probe]`
+- `auth login [--web] [--web-timeout] [--remember|--store-password]` / `logout` (session only; `--forget` also clears `login.cred`) / `status [--probe]`
 - `config show|set` / `config profile …`
 - `job list|add|update|remove|trigger|start|stop|next-trigger-time`
 - `executor` (`group`) `list|get|save|update|remove`
@@ -90,6 +90,7 @@ See `docs/openapi.md` and `docs/commands.md`.
 - `XXLJOB_USERNAME` / `XXLJOB_PASSWORD`
 - `XXLJOB_ACCESS_TOKEN`
 - `XXLJOB_PROFILE` / `XXLJOB_AUTO_LOGIN` (or global `--auto-login` / `--auto-renew`; also on when `login.cred` has `auto_login`; **default off**)
+- `XXLJOB_SESSION_PATH` (or global `--session-path`) to keep `session.json` off the config directory
 - `XXLJOB_CLI_GITHUB_REPO` (update source override)
 
 Never commit passwords or tokens.

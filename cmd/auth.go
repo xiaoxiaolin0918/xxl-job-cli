@@ -7,6 +7,7 @@ import (
 	"net/url"
 	"os"
 	"strings"
+	"time"
 
 	"github.com/spf13/cobra"
 
@@ -30,19 +31,31 @@ func (a *App) newAuthCmd() *cobra.Command {
 func (a *App) newLoginCmd() *cobra.Command {
 	var username, password string
 	var web, remember bool
+	var webTimeout time.Duration
 	cmd := &cobra.Command{
 		Use: "login",
 		Long: `POST /login with form userName/password.
 Password from --password, XXLJOB_PASSWORD, or --web form is never printed.
-On success stores XXL_JOB_LOGIN_IDENTITY under the OS config dir (not the repo).
+On success stores XXL_JOB_LOGIN_IDENTITY under the OS config dir (not the repo), or --session-path / XXLJOB_SESSION_PATH.
 --web opens a loopback (127.0.0.1) HTML form; credentials never leave this machine.
+--web-timeout sets the browser wait (default 2m, max 10m).
+If Admin login succeeds but the local session file cannot be written, the error is a session-persist failure (not "Login failed") and includes session_path plus an ACL / path hint.
 --remember (opt-in, default off) encrypts password locally (DPAPI on Windows / aes-local elsewhere) for later --auto-login; never writes plaintext to config.json.`,
 		Example: `  xxljob auth login --username admin
   xxljob auth login --web
+  xxljob auth login --web --web-timeout 10m
+  xxljob --session-path %USERPROFILE%\xxljob-session\session.json auth login --web
   xxljob auth login --username admin --password "$XXLJOB_PASSWORD" --remember`,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			if web {
-				return a.runWebLogin(cmd, webLoginDeps{})
+				deps := webLoginDeps{}
+				if cmd.Flags().Changed("web-timeout") {
+					if err := validateWebTimeout(webTimeout); err != nil {
+						return a.fail(cmd, risk.Write, err)
+					}
+					deps.Timeout = webTimeout
+				}
+				return a.runWebLogin(cmd, deps)
 			}
 			if err := a.requireBase(cmd); err != nil {
 				return err
@@ -118,6 +131,7 @@ On success stores XXL_JOB_LOGIN_IDENTITY under the OS config dir (not the repo).
 	cmd.Flags().StringVar(&username, "username", "", "Admin username (env XXLJOB_USERNAME)")
 	cmd.Flags().StringVar(&password, "password", "", "Admin password (env XXLJOB_PASSWORD); never printed")
 	cmd.Flags().BoolVar(&web, "web", false, "open a local 127.0.0.1 browser form to enter credentials")
+	cmd.Flags().DurationVar(&webTimeout, "web-timeout", webLoginTimeout, "browser login wait (default 2m, max 10m); used with --web")
 	cmd.Flags().BoolVar(&remember, "remember", false, "opt-in: encrypt password locally for --auto-login (never plaintext in config; default off)")
 	cmd.Flags().BoolVar(&remember, "store-password", false, "alias of --remember")
 	mark(cmd, risk.Write, "Log in and persist the Admin session cookie")

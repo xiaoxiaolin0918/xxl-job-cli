@@ -19,12 +19,13 @@ import (
 )
 
 type App struct {
-	flagBaseURL string
-	flagFormat  string
-	flagDryRun  bool
-	flagYes     bool
-	flagConfig  string
-	flagProfile string
+	flagBaseURL     string
+	flagFormat      string
+	flagDryRun      bool
+	flagYes         bool
+	flagConfig      string
+	flagProfile     string
+	flagSessionPath string
 
 	settings    config.Settings
 	format      string
@@ -81,7 +82,7 @@ func (a *App) newRoot() *cobra.Command {
 		Short: "XXL-JOB Admin ops CLI (jobs, executors, logs, glue, registry, skills, update)",
 		Long: `xxljob talks to an XXL-JOB Admin over the classic form OpenAPI.
 
-Auth: POST /login -> cookie XXL_JOB_LOGIN_IDENTITY (stored under the OS config dir).
+Auth: POST /login -> cookie XXL_JOB_LOGIN_IDENTITY (stored under the OS config dir, or --session-path / XXLJOB_SESSION_PATH).
 Optional header XXL-JOB-ACCESS-TOKEN from env XXLJOB_ACCESS_TOKEN (never committed).
 
 Config precedence: flags > env (.env) > profile config.json.
@@ -116,6 +117,7 @@ Quick start:
 	p.BoolVar(&a.flagDryRun, "dry-run", false, "print the would-be action and do not call Admin")
 	p.BoolVarP(&a.flagYes, "yes", "y", false, "confirm a high-risk write")
 	p.StringVar(&a.flagConfig, "config", "", "override config.json path")
+	p.StringVar(&a.flagSessionPath, "session-path", "", "override session.json path (env XXLJOB_SESSION_PATH)")
 	p.StringVar(&a.flagProfile, "profile", "", "named profile (env XXLJOB_PROFILE; default from profiles.json)")
 	p.BoolVar(&a.flagAutoLogin, "auto-login", false, "on login-page/401, silent login once from XXLJOB_* env or encrypted login.cred (--remember) and replay (env XXLJOB_AUTO_LOGIN=1; also on when login.cred auto_login; default off)")
 	p.BoolVar(&a.flagAutoLogin, "auto-renew", false, "alias of --auto-login")
@@ -132,7 +134,7 @@ Quick start:
 		a.newRegistryCmd(),
 		a.newAuditCmd(),
 		a.newUpdateCmd(),
-	a.newSkillsCmd(),
+		a.newSkillsCmd(),
 		a.newVersionCmd(),
 	)
 	silence(root)
@@ -201,7 +203,7 @@ func (a *App) resolve(cmd *cobra.Command, _ []string) error {
 		sessPath = filepath.Join(filepath.Dir(cfgPath), "session.json")
 	}
 	a.configPath = cfgPath
-	a.sessionPath = sessPath
+	a.sessionPath = config.ResolveSessionPath(a.flagSessionPath, os.Getenv("XXLJOB_SESSION_PATH"), sessPath)
 	a.auditPath = audit.PathUnder(configDir)
 
 	file, err := config.Load(a.configPath)
@@ -283,6 +285,23 @@ func (a *App) fail(cmd *cobra.Command, level string, err error) error {
 		body.Risk = level
 	}
 	env := output.Envelope{OK: false, Error: body, Risk: level}
+	var pe *config.PersistError
+	if errors.As(err, &pe) {
+		hint := config.SessionPersistHint()
+		body.Subtype = "session_persist"
+		body.Hint = hint
+		body.Message = pe.Error()
+		env.Error = body
+		env.Hint = hint
+		path := pe.Path
+		if path == "" {
+			path = a.sessionPath
+		}
+		env.Result = output.MustResult(map[string]any{
+			"session_path": path,
+			"admin_login":  true,
+		})
+	}
 	if werr := a.write(cmd, env); werr != nil {
 		return werr
 	}
