@@ -39,7 +39,7 @@ Password from --password, XXLJOB_PASSWORD, or --web form is never printed.
 On success stores XXL_JOB_LOGIN_IDENTITY under the OS config dir (not the repo), or --session-path / XXLJOB_SESSION_PATH.
 --web opens a loopback (127.0.0.1) HTML form; credentials never leave this machine.
 --web-timeout sets the browser wait (default 2m, max 10m).
-If Admin login succeeds but the local session file cannot be written, the error is a session-persist failure (not "Login failed") and includes session_path plus an ACL / path hint.
+If Admin login succeeds but the local session file cannot be written, the error is a session-persist failure (not "Login failed") and includes session_path plus an ACL / path hint. On Windows, a Low-integrity sandbox or Agent that cannot write a Medium-integrity directory (No-Write-Up) gets a specific hint to use --session-path under a directory the current process can write.
 --remember (opt-in, default off) encrypts password locally (DPAPI on Windows / aes-local elsewhere) for later --auto-login; never writes plaintext to config.json.`,
 		Example: `  xxljob auth login --username admin
   xxljob auth login --web

@@ -287,16 +287,16 @@ func (a *App) fail(cmd *cobra.Command, level string, err error) error {
 	env := output.Envelope{OK: false, Error: body, Risk: level}
 	var pe *config.PersistError
 	if errors.As(err, &pe) {
-		hint := config.SessionPersistHint()
+		path := pe.Path
+		if path == "" {
+			path = a.sessionPath
+		}
+		hint := config.SessionPersistHintFor(path)
 		body.Subtype = "session_persist"
 		body.Hint = hint
 		body.Message = pe.Error()
 		env.Error = body
 		env.Hint = hint
-		path := pe.Path
-		if path == "" {
-			path = a.sessionPath
-		}
 		env.Result = output.MustResult(map[string]any{
 			"session_path": path,
 			"admin_login":  true,

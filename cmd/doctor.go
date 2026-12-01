@@ -4,6 +4,7 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/xiaoxiaolin0918/xxl-job-cli/internal/client"
+	"github.com/xiaoxiaolin0918/xxl-job-cli/internal/config"
 	"github.com/xiaoxiaolin0918/xxl-job-cli/internal/output"
 	"github.com/xiaoxiaolin0918/xxl-job-cli/internal/risk"
 	"github.com/xiaoxiaolin0918/xxl-job-cli/internal/version"
@@ -70,6 +71,10 @@ Reports can_auto_login (whether silent renew is possible with current --auto-log
 			}
 
 			checks = append(checks, check{Name: "session", OK: true, Detail: sessionDetail(hasSession, a.settings.AccessToken != "")})
+			if name, ok, detail, present := sessionPathIntegrityCheck(a.sessionPath); present {
+				// Advisory only: do not flip the overall doctor result.
+				checks = append(checks, check{Name: name, OK: ok, Detail: detail})
+			}
 			canAuto, _ := rem["can_auto_login"].(bool)
 			stored, _ := rem["password_stored"].(bool)
 			autoDetail := "off"
@@ -116,6 +121,13 @@ Reports can_auto_login (whether silent renew is possible with current --auto-log
 	}
 	mark(cmd, risk.Read, "Check connectivity, session, and can_auto_login")
 	return cmd
+}
+
+func sessionPathIntegrityCheck(path string) (name string, ok bool, detail string, present bool) {
+	if !config.WriteUpBlocked(path) {
+		return "", true, "", false
+	}
+	return "session_path_integrity", false, "process integrity is lower than the session directory (Windows No-Write-Up); use --session-path under a directory this process can write", true
 }
 
 func sessionDetail(hasCookie, hasToken bool) string {

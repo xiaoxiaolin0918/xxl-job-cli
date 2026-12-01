@@ -351,12 +351,12 @@ func webSessionPersistFailHTML(err error, sessionPath, lang string) string {
 	title, lead, sessL, hint := "Session not saved",
 		"Admin login succeeded, but the local session file could not be written.",
 		"Session path",
-		config.SessionPersistHint()
+		config.SessionPersistHintForLang(path, "en")
 	if lang == "zh" {
 		title, lead, sessL, hint = "会话未能保存",
 			"Admin 登录已成功，但本地会话文件写入失败。",
 			"会话路径",
-			"请修复目录 ACL，或使用 --session-path / XXLJOB_SESSION_PATH（或可写的 --config 目录）把会话写到别处。"
+			config.SessionPersistHintForLang(path, "zh")
 	}
 	msg := "unknown error"
 	if err != nil {

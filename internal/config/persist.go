@@ -28,11 +28,6 @@ func (e *PersistError) Unwrap() error {
 	return e.Err
 }
 
-// SessionPersistHint is the ok-json hint when local session persistence fails.
-func SessionPersistHint() string {
-	return "Admin login succeeded; only local session persistence failed. Fix the directory ACL, or write the session elsewhere with --session-path / XXLJOB_SESSION_PATH (or a writable --config dir)."
-}
-
 // ResolveSessionPath picks --session-path over XXLJOB_SESSION_PATH over the default (usually next to config).
 func ResolveSessionPath(flagPath, envPath, defaultPath string) string {
 	if s := strings.TrimSpace(flagPath); s != "" {

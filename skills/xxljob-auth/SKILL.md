@@ -54,6 +54,6 @@ xxljob auth logout --forget
 | base-url 未设 | `xxljob config set --base-url ...` |
 | 登录 4xx | 核对账号；勿盲重试 |
 | web 超时 / 浏览器拦 loopback | 加大 `--web-timeout`（最长 10m）后重跑 `--web`，或改用 env 密码 |
-| Admin 已登录但 session 写入失败（Access is denied） | 不是账号错误；修 ACL，或改用 `--session-path` / `XXLJOB_SESSION_PATH` / 可写的 `--config` 目录 |
+| Admin 已登录但 session 写入失败（Access is denied） | 不是账号错误。若提示 Windows No-Write-Up / 完整性不匹配（常见于沙箱写普通进程创建的 `.tmp`），把 `--session-path` / `XXLJOB_SESSION_PATH` 指到当前进程可写的目录（例如低完整性工作区根下由该沙箱创建的目录），不要继续写同一中完整性目录，也别假定 `%APPDATA%\xxljob` 在沙箱里可写。其它情况再修 ACL 或换可写 `--config` 目录。 |
 | probe 失败 / 像登录页 | 重新 login；可开 `--auto-login` / `--auto-renew` / `XXLJOB_AUTO_LOGIN=1` 或已 `--remember` |
 | 要清掉记住的密码 | `xxljob auth logout --forget` |
