@@ -9,6 +9,7 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/xiaoxiaolin0918/xxl-job-cli/internal/client"
+	"github.com/xiaoxiaolin0918/xxl-job-cli/internal/config"
 	"github.com/xiaoxiaolin0918/xxl-job-cli/internal/credstore"
 )
 
@@ -18,7 +19,9 @@ func envTruthy(name string) bool {
 }
 
 func (a *App) credDir() string {
-	return credstore.DirFromConfigPath(a.configPath)
+	dir := credstore.DirFromConfigPath(a.configPath)
+	used, _ := config.ApplyWriteUpDirFallback(dir)
+	return used
 }
 
 // doAuthed performs a request; on login-page/401 with auto-login enabled, silent-login once and replay.
@@ -89,9 +92,21 @@ func (a *App) saveRemembered(user, pass string, remember bool) error {
 	if !remember {
 		return credstore.Clear(dir)
 	}
-	return credstore.Save(dir, credstore.Cred{
+	if err := config.EnsureFallbackDir(dir); err != nil {
+		if config.WriteUpBlocked(dir) {
+			return fmt.Errorf("%s: %w", config.CredWriteUpErrorHint(dir, "en"), err)
+		}
+		return err
+	}
+	if err := credstore.Save(dir, credstore.Cred{
 		Username:  user,
 		Password:  pass,
 		AutoLogin: true,
-	})
+	}); err != nil {
+		if config.WriteUpBlocked(dir) || config.WriteUpBlocked(credstore.Path(dir)) {
+			return fmt.Errorf("%s: %w", config.CredWriteUpErrorHint(credstore.Path(dir), "en"), err)
+		}
+		return err
+	}
+	return nil
 }

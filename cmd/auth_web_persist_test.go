@@ -156,3 +156,32 @@ func TestRunWebLoginSessionPersistFailureIsDistinct(t *testing.T) {
 		t.Fatalf("result.admin_login=%v", res)
 	}
 }
+
+func TestWebLoginOKHTMLFallbackHint(t *testing.T) {
+	req := `D:\work\project\.tmp\xxljob-sess\session.json`
+	used := `D:\work\project\.xxljob\session.json`
+	en := webLoginOKHTML("http://admin.example", used, "en", false, nil, req, true)
+	if !strings.Contains(en, "Login saved") {
+		t.Fatalf("must stay a success page: %s", en)
+	}
+	if strings.Contains(strings.ToLower(en), "login failed") {
+		t.Fatalf("must not look like login failed: %s", en)
+	}
+	for _, want := range []string{"No-Write-Up", req, used, "not a login failure"} {
+		if !strings.Contains(en, want) {
+			t.Fatalf("en missing %q: %s", want, en)
+		}
+	}
+	zh := webLoginOKHTML("http://admin.example", used, "zh", false, nil, req, true)
+	if !strings.Contains(zh, "登录已保存") {
+		t.Fatalf("zh must stay a success page: %s", zh)
+	}
+	if strings.Contains(zh, "登录失败") && !strings.Contains(zh, "不是登录失败") {
+		t.Fatalf("zh must not look like login failed: %s", zh)
+	}
+	for _, want := range []string{"No-Write-Up", req, used, "不是登录失败"} {
+		if !strings.Contains(zh, want) {
+			t.Fatalf("zh missing %q: %s", want, zh)
+		}
+	}
+}

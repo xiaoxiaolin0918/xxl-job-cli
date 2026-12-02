@@ -30,7 +30,6 @@ Reports can_auto_login (whether silent renew is possible with current --auto-log
 				"version":          version.Version,
 				"base_url":         a.settings.BaseURL,
 				"config_path":      a.configPath,
-				"session_path":     a.sessionPath,
 				"username":         a.settings.Username,
 				"has_password_env": a.settings.Password != "",
 				"has_access_token": a.settings.AccessToken != "",
@@ -49,6 +48,7 @@ Reports can_auto_login (whether silent renew is possible with current --auto-log
 					"POST /api/registryRemove",
 				},
 			}
+			report = a.attachSessionPath(report)
 			if a.settings.BaseURL == "" {
 				healthy = false
 				checks = append(checks, check{Name: "base_url", OK: false, Detail: "XXLJOB_BASE_URL / config not set"})
@@ -74,6 +74,14 @@ Reports can_auto_login (whether silent renew is possible with current --auto-log
 			if name, ok, detail, present := sessionPathIntegrityCheck(a.sessionPath); present {
 				// Advisory only: do not flip the overall doctor result.
 				checks = append(checks, check{Name: name, OK: ok, Detail: detail})
+			}
+			if a.sessionRedirected {
+				// Advisory only: a successful fallback is information, not a failure.
+				checks = append(checks, check{
+					Name:   "session_path_fallback",
+					OK:     true,
+					Detail: "requested session path is No-Write-Up; using " + a.sessionPath,
+				})
 			}
 			canAuto, _ := rem["can_auto_login"].(bool)
 			stored, _ := rem["password_stored"].(bool)

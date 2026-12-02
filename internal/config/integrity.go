@@ -62,9 +62,9 @@ func SessionPersistHintForLang(path, lang string) string {
 const (
 	sessionPersistHintACL = "Admin login succeeded; only local session persistence failed. Fix the directory ACL, or write the session elsewhere with --session-path / XXLJOB_SESSION_PATH (or a writable --config dir)."
 
-	sessionPersistHintWriteUp = "Admin login succeeded; only local session persistence failed. The current process integrity level is lower than the session directory (Windows No-Write-Up), which is common for a Low-integrity sandbox or Agent. This is not a login failure, and writing the same folder again will not help. Point --session-path / XXLJOB_SESSION_PATH at a directory the current process can write, for example a folder created by this sandbox under a Low-integrity workspace root."
+	sessionPersistHintWriteUp = "Admin login succeeded; only local session persistence failed. The current process integrity level is lower than the session directory (Windows No-Write-Up), which is common for a Low-integrity sandbox or Agent. This is not a login failure, and writing the same folder again will not help. No writable ancestor or process CWD was found for a .xxljob session fallback. Point --session-path / XXLJOB_SESSION_PATH at a directory the current process can write, for example a folder created by this sandbox under a Low-integrity workspace root."
 
 	sessionPersistHintACLZH = "请修复目录 ACL，或使用 --session-path / XXLJOB_SESSION_PATH（或可写的 --config 目录）把会话写到别处。"
 
-	sessionPersistHintWriteUpZH = "当前进程的完整性级别低于会话目录（Windows No-Write-Up），常见于低完整性沙箱或 Agent。这不是登录失败，也无法通过改写同一目录解决。请把 --session-path / XXLJOB_SESSION_PATH 指到当前进程可写的目录，例如带低完整性标签的工作区根下、由该沙箱创建的目录。"
+	sessionPersistHintWriteUpZH = "当前进程的完整性级别低于会话目录（Windows No-Write-Up），常见于低完整性沙箱或 Agent。这不是登录失败，也无法通过改写同一目录解决。未找到可写的祖先目录或进程 CWD 来回退到 .xxljob。请把 --session-path / XXLJOB_SESSION_PATH 指到当前进程可写的目录，例如带低完整性标签的工作区根下、由该沙箱创建的目录。"
 )

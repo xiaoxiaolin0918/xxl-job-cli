@@ -70,7 +70,7 @@ func (a *App) newConfigSetCmd() *cobra.Command {
 				return a.fail(cmd, risk.Write, err)
 			}
 			if err := config.Save(a.configPath, a.cfg); err != nil {
-				return a.fail(cmd, risk.Write, err)
+				return a.fail(cmd, risk.Write, annotateConfigWrite(a.configPath, err))
 			}
 			return a.ok(cmd, map[string]any{
 				"profile":     a.profile,
@@ -270,7 +270,7 @@ func (a *App) newConfigProfileSet() *cobra.Command {
 				}))
 			}
 			if err := config.Save(cfgPath, file); err != nil {
-				return a.fail(cmd, risk.Write, err)
+				return a.fail(cmd, risk.Write, annotateConfigWrite(cfgPath, err))
 			}
 			return a.ok(cmd, map[string]any{
 				"profile":     name,
@@ -284,4 +284,14 @@ func (a *App) newConfigProfileSet() *cobra.Command {
 	cmd.Flags().StringVar(&username, "username", "", "default username for auth login")
 	mark(cmd, risk.Write, "Set base_url/username on a named profile")
 	return cmd
+}
+
+func annotateConfigWrite(path string, err error) error {
+	if err == nil {
+		return nil
+	}
+	if config.WriteUpBlocked(path) {
+		return fmt.Errorf("%s: %w", config.ConfigWriteUpErrorHint(path, "en"), err)
+	}
+	return err
 }

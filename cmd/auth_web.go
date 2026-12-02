@@ -138,7 +138,7 @@ func (a *App) runWebLogin(cmd *cobra.Command, deps webLoginDeps) error {
 				return
 			}
 			remErr := a.saveRemembered(user, pass, remember)
-			_, _ = io.WriteString(w, webLoginOKHTML(a.settings.BaseURL, a.sessionPath, lang, remember && remErr == nil, remErr))
+			_, _ = io.WriteString(w, webLoginOKHTML(a.settings.BaseURL, a.sessionPath, lang, remember && remErr == nil, remErr, a.sessionRequested, a.sessionRedirected))
 			finish(outcome{user: user})
 		default:
 			http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
@@ -174,14 +174,14 @@ func (a *App) runWebLogin(cmd *cobra.Command, deps webLoginDeps) error {
 		if o.err != nil {
 			return a.fail(cmd, risk.Write, o.err)
 		}
-		return a.ok(cmd, map[string]any{
-			"base_url":     a.settings.BaseURL,
-			"username":     o.user,
-			"session_path": a.sessionPath,
-			"has_session":  a.client != nil && a.client.Session.CookieValue != "",
-			"profile":      a.profile,
-			"via":          "web",
-		})
+		out := map[string]any{
+			"base_url":    a.settings.BaseURL,
+			"username":    o.user,
+			"has_session": a.client != nil && a.client.Session.CookieValue != "",
+			"profile":     a.profile,
+			"via":         "web",
+		}
+		return a.okLogin(cmd, out)
 	case <-ctx.Done():
 		return a.fail(cmd, risk.Write, errors.New("web login timed out; local listener closed"))
 	}
@@ -213,7 +213,9 @@ func (a *App) persistLoginFromWeb(cmd *cobra.Command, user, pass string) error {
 	a.cfg.BaseURL = a.settings.BaseURL
 	a.cfg.Username = user
 	a.settings.Username = user
-	_ = config.Save(a.configPath, a.cfg)
+	// Config write is best-effort; a No-Write-Up failure is reported on the
+	// success envelope / page, not as a login failure.
+	_ = a.saveConfigAfterLogin()
 	return nil
 }
 
@@ -313,20 +315,29 @@ func webLoginFormHTML(baseURL, username, errMsg, lang string, remember bool) str
 </body></html>`
 }
 
-func webLoginOKHTML(baseURL, sessionPath, lang string, remembered bool, rememberErr error) string {
+func webLoginOKHTML(baseURL, sessionPath, lang string, remembered bool, rememberErr error, requested string, redirected bool) string {
 	title, serverL, sessL, closeHint := "Login saved", "Admin", "Session path", "You can close this tab."
 	if lang == "zh" {
 		title, serverL, sessL, closeHint = "登录已保存", "Admin", "会话路径", "可关闭此标签页，回到终端继续使用。"
 	}
 	extra := ""
+	if redirected {
+		hint := config.SessionFallbackUsedHint(requested, sessionPath, lang)
+		origL := "Requested path"
+		if lang == "zh" {
+			origL = "原会话路径"
+		}
+		extra += `<p class="hint">` + html.EscapeString(origL) + `: <code>` + html.EscapeString(requested) + `</code></p>`
+		extra += `<p class="hint">` + html.EscapeString(hint) + `</p>`
+	}
 	if rememberErr != nil {
-		extra = `<p class="err">remember failed (session OK): ` + html.EscapeString(rememberErr.Error()) + `</p>`
+		extra += `<p class="err">remember failed (session OK): ` + html.EscapeString(rememberErr.Error()) + `</p>`
 	} else if remembered {
 		msg := "Remembered for auto-login (encrypted)."
 		if lang == "zh" {
 			msg = "已记住并开启自动登录（本机加密）。"
 		}
-		extra = `<p class="hint">` + html.EscapeString(msg) + `</p>`
+		extra += `<p class="hint">` + html.EscapeString(msg) + `</p>`
 	}
 	return `<!doctype html>
 <html lang="` + html.EscapeString(lang) + `"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
