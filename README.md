@@ -26,7 +26,7 @@ go build -o xxljob.exe .
 xxljob skills install --force
 ```
 
-Bin name: `xxljob` (see `cli.manifest.json`). Version **0.3.4**.
+Bin name: `xxljob` (see `cli.manifest.json`). Version **0.3.5**.
 
 ## Skills (agent companions)
 
@@ -64,7 +64,7 @@ Windows default root: `%APPDATA%\xxljob\`
 | `profiles/<name>/` | named profile config/session/cred |
 | `audit.jsonl` | local audit (secrets redacted) |
 
-## Commands (0.3.4)
+## Commands (0.3.5)
 
 - `doctor`
 - `auth login [--web] [--web-timeout] [--remember|--store-password]` / `logout` (session only; `--forget` also clears `login.cred`) / `status [--probe]`
