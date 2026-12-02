@@ -93,4 +93,8 @@ See `docs/openapi.md` and `docs/commands.md`.
 - `XXLJOB_SESSION_PATH` (or global `--session-path`) to keep `session.json` off the config directory
 - `XXLJOB_CLI_GITHUB_REPO` (update source override)
 
+## Windows sandbox / integrity
+
+A Low-integrity sandbox or Agent cannot write into a Medium-integrity directory (Windows No-Write-Up). That often happens when `--session-path` or `--config` points at a folder created by a normal process, such as a workspace `.tmp` directory, even if the workspace root itself is labeled Low. `%APPDATA%\xxljob` is typically Medium too. This is not a failed Admin login; point `--session-path` at a directory the current process can write, for example a folder created by that sandbox under a Low-integrity workspace root. `doctor` may note a mismatch without failing the overall check.
+
 Never commit passwords or tokens.

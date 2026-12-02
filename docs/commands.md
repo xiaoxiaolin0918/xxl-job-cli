@@ -33,6 +33,7 @@ xxljob
 
 - `auth login --remember`（别名 `--store-password`）或 web 表单勾选「记住」→ `%APPDATA%\xxljob\login.cred`（Windows=DPAPI；其它=AES-GCM + `login.key`）。**默认关**。
 - `auth login --web` 可用 `--web-timeout`（默认 120s，最长 10m）。Admin `/login` 成功但本地 `session.json` 写失败时，按 **session 持久化失败** 报错（不是 “Login failed”），信封含 `session_path` 与 ACL / `--session-path` 提示。
+- Windows 沙箱 / 低完整性进程（Agent）若把 session 写到由普通进程创建的中完整性目录（例如工作区里的 `.tmp`），会因 No-Write-Up 得到 `Access is denied`（常见于创建 `.session.json.*.tmp`）。这不是登录失败。请把 `--session-path` / `XXLJOB_SESSION_PATH` 指到当前进程可写的目录，例如带低完整性标签的工作区根下、由该沙箱创建的目录。默认 `%APPDATA%\xxljob` 通常也是中完整性，在沙箱里同样可能写失败。`doctor` 若检测到完整性不匹配会给出提示，但不会因此把整体检查判失败。
 - **禁止**明文写入 `config.json` / profile；加载旧明文会剥离并写回干净文件。
 - `auth logout`：**默认只清 session**；`--forget`（别名 `--clear-password`）才双清 session + `login.cred`（及 `login.key`）。
 - 写路径遇登录页/401：若已开 `--auto-login` / 环境变量 / `login.cred.auto_login`，**只静默重登一次**后重放；失败 exit 1（勿占 exit 10）。

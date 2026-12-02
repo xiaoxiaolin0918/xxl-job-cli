@@ -5,6 +5,7 @@
 - Default profile: `%APPDATA%\xxljob\config.json` + `session.json` (v0.1 flat layout).
 - Named: `%APPDATA%\xxljob\profiles\<name>\config.json` + `session.json`.
 - Override session only: `--session-path` / `XXLJOB_SESSION_PATH` (does not move config or `login.cred`).
+- On Windows, a Low-integrity sandbox cannot write a Medium-integrity folder (No-Write-Up). Do not place `session.json` under a `.tmp` (or similar) directory created by a normal process when running inside a sandbox; use a directory created by that sandbox under a Low-integrity workspace root. `%APPDATA%\xxljob` is usually Medium as well.
 - Pointer: `%APPDATA%\xxljob\profiles.json` → `{ "current": "lab" }`.
 - Select: `--profile` > `XXLJOB_PROFILE` > `profiles.json` current > `default`.
 
