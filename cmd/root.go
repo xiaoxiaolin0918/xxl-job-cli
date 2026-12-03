@@ -27,20 +27,22 @@ type App struct {
 	flagProfile     string
 	flagSessionPath string
 
-	settings    config.Settings
-	format      string
-	dryRun      bool
-	yes         bool
-	client      *client.Client
-	configPath  string
-	sessionPath string
-	configDir   string
-	profile     string
-	auditPath   string
-	auditStore  *audit.Store
-	cfg         config.File
-	secrets     []string
-	lastCmd     *cobra.Command
+	settings          config.Settings
+	format            string
+	dryRun            bool
+	yes               bool
+	client            *client.Client
+	configPath        string
+	sessionPath       string
+	sessionRequested  string
+	sessionRedirected bool
+	configDir         string
+	profile           string
+	auditPath         string
+	auditStore        *audit.Store
+	cfg               config.File
+	secrets           []string
+	lastCmd           *cobra.Command
 
 	flagAutoLogin bool
 	autoLogin     bool
@@ -203,7 +205,10 @@ func (a *App) resolve(cmd *cobra.Command, _ []string) error {
 		sessPath = filepath.Join(filepath.Dir(cfgPath), "session.json")
 	}
 	a.configPath = cfgPath
-	a.sessionPath = config.ResolveSessionPath(a.flagSessionPath, os.Getenv("XXLJOB_SESSION_PATH"), sessPath)
+	sessInfo := config.ApplySessionWriteUpFallback(config.ResolveSessionPath(a.flagSessionPath, os.Getenv("XXLJOB_SESSION_PATH"), sessPath))
+	a.sessionRequested = sessInfo.RequestedPath
+	a.sessionPath = sessInfo.Path
+	a.sessionRedirected = sessInfo.Redirected
 	a.auditPath = audit.PathUnder(configDir)
 
 	file, err := config.Load(a.configPath)
@@ -244,7 +249,7 @@ func (a *App) resolve(cmd *cobra.Command, _ []string) error {
 
 	a.autoLogin = a.flagAutoLogin || envTruthy("XXLJOB_AUTO_LOGIN")
 	if !a.autoLogin {
-		if _, prefer, ok := credstore.PeekUsernameAutoLogin(credstore.DirFromConfigPath(a.configPath)); ok && prefer {
+		if _, prefer, ok := credstore.PeekUsernameAutoLogin(a.credDir()); ok && prefer {
 			a.autoLogin = true
 		}
 	}
@@ -364,7 +369,50 @@ func (a *App) persistSession() error {
 	if a.client == nil {
 		return nil
 	}
+	if a.sessionRedirected {
+		if err := config.EnsureFallbackDir(filepath.Dir(a.sessionPath)); err != nil {
+			return &config.PersistError{Path: a.sessionPath, Err: err}
+		}
+	}
 	return config.SaveSession(a.sessionPath, a.client.Session)
+}
+
+func (a *App) attachSessionPath(out map[string]any) map[string]any {
+	if out == nil {
+		out = map[string]any{}
+	}
+	out["session_path"] = a.sessionPath
+	if a.sessionRedirected {
+		out["session_path_requested"] = a.sessionRequested
+		out["session_path_fallback"] = true
+	}
+	return out
+}
+
+func (a *App) sessionFallbackHint() string {
+	if !a.sessionRedirected {
+		return ""
+	}
+	return config.SessionFallbackUsedHint(a.sessionRequested, a.sessionPath, "en")
+}
+
+func (a *App) okLogin(cmd *cobra.Command, out map[string]any) error {
+	out = a.attachSessionPath(out)
+	hint := a.sessionFallbackHint()
+	if hint == "" {
+		return a.ok(cmd, out)
+	}
+	return a.write(cmd, output.Envelope{OK: true, Result: output.MustResult(out), Hint: hint})
+}
+
+func (a *App) saveConfigAfterLogin() string {
+	if err := config.Save(a.configPath, a.cfg); err != nil {
+		if config.WriteUpBlocked(a.configPath) {
+			return config.ConfigWriteUpErrorHint(a.configPath, "en")
+		}
+		return err.Error()
+	}
+	return ""
 }
 
 func commandAction(cmd *cobra.Command) string {

@@ -39,7 +39,7 @@ Password from --password, XXLJOB_PASSWORD, or --web form is never printed.
 On success stores XXL_JOB_LOGIN_IDENTITY under the OS config dir (not the repo), or --session-path / XXLJOB_SESSION_PATH.
 --web opens a loopback (127.0.0.1) HTML form; credentials never leave this machine.
 --web-timeout sets the browser wait (default 2m, max 10m).
-If Admin login succeeds but the local session file cannot be written, the error is a session-persist failure (not "Login failed") and includes session_path plus an ACL / path hint. On Windows, a Low-integrity sandbox or Agent that cannot write a Medium-integrity directory (No-Write-Up) gets a specific hint to use --session-path under a directory the current process can write.
+If Admin login succeeds but the local session file cannot be written, the error is a session-persist failure (not "Login failed") and includes session_path plus an ACL / path hint. On Windows, if the resolved session path is No-Write-Up for this process (common for a Low-integrity sandbox writing a Medium-integrity workspace .tmp or the default %APPDATA%\xxljob), the CLI deterministically writes <writable-ancestor-or-CWD>/.xxljob/session.json instead, tells you the new path, and later commands resolve the same fallback. If no writable root is found, it keeps the integrity/ACL error and does not write to a random directory. A writable --session-path / XXLJOB_SESSION_PATH is left unchanged.
 --remember (opt-in, default off) encrypts password locally (DPAPI on Windows / aes-local elsewhere) for later --auto-login; never writes plaintext to config.json.`,
 		Example: `  xxljob auth login --username admin
   xxljob auth login --web
@@ -112,20 +112,21 @@ If Admin login succeeds but the local session file cannot be written, the error 
 			remErr := a.saveRemembered(user, pass, remember)
 			a.cfg.BaseURL = a.settings.BaseURL
 			a.cfg.Username = user
-			_ = config.Save(a.configPath, a.cfg)
 			out := map[string]any{
-				"base_url":     a.settings.BaseURL,
-				"username":     user,
-				"session_path": a.sessionPath,
-				"has_session":  true,
-				"profile":      a.profile,
-				"via":          "cli",
-				"remembered":   remember && remErr == nil,
+				"base_url":    a.settings.BaseURL,
+				"username":    user,
+				"has_session": true,
+				"profile":     a.profile,
+				"via":         "cli",
+				"remembered":  remember && remErr == nil,
 			}
 			if remErr != nil {
 				out["remember_error"] = remErr.Error()
 			}
-			return a.ok(cmd, out)
+			if cfgErr := a.saveConfigAfterLogin(); cfgErr != "" {
+				out["config_save_error"] = cfgErr
+			}
+			return a.okLogin(cmd, out)
 		},
 	}
 	cmd.Flags().StringVar(&username, "username", "", "Admin username (env XXLJOB_USERNAME)")
@@ -211,12 +212,11 @@ func (a *App) newAuthStatusCmd() *cobra.Command {
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			has := a.client != nil && a.client.Session.CookieValue != ""
 			rem := a.rememberedStatus()
-			result := map[string]any{
+			result := a.attachSessionPath(map[string]any{
 				"base_url":         a.settings.BaseURL,
 				"username":         a.settings.Username,
 				"has_session":      has,
 				"has_access_token": a.settings.AccessToken != "",
-				"session_path":     a.sessionPath,
 				"config_path":      a.configPath,
 				"profile":          a.profile,
 				"has_remembered":   rem["password_stored"],
@@ -224,7 +224,7 @@ func (a *App) newAuthStatusCmd() *cobra.Command {
 				"auto_login":       a.autoLogin,
 				"remembered":       rem,
 				"can_auto_login":   rem["can_auto_login"],
-			}
+			})
 			if !probe {
 				return a.ok(cmd, result)
 			}

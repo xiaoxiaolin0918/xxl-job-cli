@@ -5,7 +5,7 @@
 - Default profile: `%APPDATA%\xxljob\config.json` + `session.json` (v0.1 flat layout).
 - Named: `%APPDATA%\xxljob\profiles\<name>\config.json` + `session.json`.
 - Override session only: `--session-path` / `XXLJOB_SESSION_PATH` (does not move config or `login.cred`).
-- On Windows, a Low-integrity sandbox cannot write a Medium-integrity folder (No-Write-Up). Do not place `session.json` under a `.tmp` (or similar) directory created by a normal process when running inside a sandbox; use a directory created by that sandbox under a Low-integrity workspace root. `%APPDATA%\xxljob` is usually Medium as well.
+- On Windows, a Low-integrity sandbox cannot write a Medium-integrity folder (No-Write-Up), including a `.tmp` created by a normal process and usually `%APPDATA%\xxljob`. The CLI then writes `<writable-ancestor-or-CWD>/.xxljob/session.json`, reports the new path, and later commands resolve the same fallback. A writable `--session-path` is unchanged. Add `.xxljob/` to the workspace `.gitignore`. `login.cred` uses the same fallback directory when the config dir is blocked; a `--config` path you supplied is not auto-relocated.
 - Pointer: `%APPDATA%\xxljob\profiles.json` → `{ "current": "lab" }`.
 - Select: `--profile` > `XXLJOB_PROFILE` > `profiles.json` current > `default`.
 

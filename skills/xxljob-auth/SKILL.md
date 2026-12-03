@@ -54,6 +54,6 @@ xxljob auth logout --forget
 | base-url 未设 | `xxljob config set --base-url ...` |
 | 登录 4xx | 核对账号；勿盲重试 |
 | web 超时 / 浏览器拦 loopback | 加大 `--web-timeout`（最长 10m）后重跑 `--web`，或改用 env 密码 |
-| Admin 已登录但 session 写入失败（Access is denied） | 不是账号错误。若提示 Windows No-Write-Up / 完整性不匹配（常见于沙箱写普通进程创建的 `.tmp`），把 `--session-path` / `XXLJOB_SESSION_PATH` 指到当前进程可写的目录（例如低完整性工作区根下由该沙箱创建的目录），不要继续写同一中完整性目录，也别假定 `%APPDATA%\xxljob` 在沙箱里可写。其它情况再修 ACL 或换可写 `--config` 目录。 |
+| Admin 已登录但 session 写入失败（Access is denied） | 不是账号错误。对 Windows No-Write-Up（沙箱写普通进程创建的 `.tmp` 或默认 `%APPDATA%\xxljob`），CLI 会自动改用可写祖先或进程 CWD 下的 `.xxljob/session.json`，并在成功页/信封里写明实际路径；后续命令同样解析该回退路径。若仍失败，表示找不到可写回退位置，再指定可写的 `--session-path` / `XXLJOB_SESSION_PATH`。`--remember` 的 `login.cred` 在配置目录被挡住时走同一 `.xxljob` 目录；不要把记住密码失败当成登录失败。明确给出且仅用于读取的 `--config` 不会被自动改写。建议工作区忽略 `.xxljob/`。其它情况再修 ACL。 |
 | probe 失败 / 像登录页 | 重新 login；可开 `--auto-login` / `--auto-renew` / `XXLJOB_AUTO_LOGIN=1` 或已 `--remember` |
 | 要清掉记住的密码 | `xxljob auth logout --forget` |

@@ -95,6 +95,12 @@ See `docs/openapi.md` and `docs/commands.md`.
 
 ## Windows sandbox / integrity
 
-A Low-integrity sandbox or Agent cannot write into a Medium-integrity directory (Windows No-Write-Up). That often happens when `--session-path` or `--config` points at a folder created by a normal process, such as a workspace `.tmp` directory, even if the workspace root itself is labeled Low. `%APPDATA%\xxljob` is typically Medium too. This is not a failed Admin login; point `--session-path` at a directory the current process can write, for example a folder created by that sandbox under a Low-integrity workspace root. `doctor` may note a mismatch without failing the overall check.
+A Low-integrity sandbox or Agent cannot write into a Medium-integrity directory (Windows No-Write-Up). That often happens when `--session-path` or `--config` points at a folder created by a normal process, such as a workspace `.tmp` directory, even if the workspace root itself is labeled Low. The default `%APPDATA%\xxljob` is typically Medium too.
+
+This is not a failed Admin login. When the resolved session path is blocked, the CLI deterministically writes `<writable-root>/.xxljob/session.json` instead, where `<writable-root>` is the nearest ancestor directory the current process can write, or the process CWD (often the Low-integrity workspace root) if no ancestor qualifies. Later commands use the same rule, so a session saved this way can be read again. The success output (CLI and the web page) names the requested path and the path actually used. If no writable root is found, the existing integrity/ACL error is returned; the CLI does not write to a random directory. A session path that is already writable is left unchanged.
+
+The fallback `.xxljob/` directory gets a `.gitignore` that ignores its contents (`*` and `!.gitignore`). Add `.xxljob/` to the workspace `.gitignore` as well so a session is not committed.
+
+`config.json` and `login.cred` can hit the same restriction. `login.cred` follows the same fallback directory rule when the config directory is blocked, so `--remember` stays next to the redirected session when possible. A `--config` path you gave is still used for reading and is not auto-relocated; `config set` will fail clearly if that path is not writable. `doctor` may note a No-Write-Up mismatch or a successful fallback without failing the overall check.
 
 Never commit passwords or tokens.
