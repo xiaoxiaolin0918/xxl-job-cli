@@ -27,7 +27,7 @@ func TestVersionEnvelope(t *testing.T) {
 		t.Fatalf("ok: %v", env)
 	}
 	res := env["result"].(map[string]any)
-	if res["version"] != "0.3.5" || res["name"] != "xxljob" {
+	if res["version"] != "0.3.6" || res["name"] != "xxljob" {
 		t.Fatalf("result: %v", res)
 	}
 }

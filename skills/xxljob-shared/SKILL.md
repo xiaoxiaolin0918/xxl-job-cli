@@ -1,6 +1,6 @@
 ---
 name: xxljob-shared
-version: 0.3.5
+version: 0.3.6
 description: "Use for xxljob CLI setup: config/profile, doctor, JSON ok/result envelope, --dry-run/--yes (exit 10), audit, skills install/update, XXLJOB_* env, no-secret rules. Read before any xxljob-* domain skill."
 metadata:
   requires:
